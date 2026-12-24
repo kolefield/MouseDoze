@@ -1,0 +1,29 @@
+name: Windows checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build installer
+        shell: pwsh
+        run: |
+          if ((Get-PSDrive C).Free -lt 20GB) { throw 'Low disk space' }
+          ./build.ps1
+      - name: Test device safeguards
+        run: ./out/Checks.exe
+      - name: Verify installation, automatic startup, crash recovery and removal
+        run: ./tests/Install.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MouseDoze
+          path: out/MouseDoze-x64.msi
+          retention-days: 7

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+  <Product Id="*" Name="MouseDoze" Language="1033" Version="1.0.0" Manufacturer="MouseDoze"
+           UpgradeCode="22978636-DF63-4FDC-BC66-DDBEE972C04E">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer MouseDoze is already installed." Schedule="afterInstallInitialize"/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="ARPCONTACT" Value="MouseDoze"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kolefield/MouseDoze"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe"/>
+    <Icon Id="AppIcon.exe" SourceFile="out\MouseDoze.exe"/>
+    <Condition Message="MouseDoze requires 64-bit Windows 10 or 11.">Installed OR (VersionNT64 AND WindowsBuild &gt;= 9600)</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="MouseDoze">
+          <Component Id="Service" Guid="49556303-9EB7-49C3-B62F-1667E18824BB" Win64="yes">
+            <File Id="ServiceExe" Source="out\MouseDoze.Service.exe" KeyPath="yes"/>
+            <ServiceInstall Id="InstallWatcher" Name="MouseDoze" DisplayName="MouseDoze" Type="ownProcess"
+                Description="Pauses your selected mouse when Windows turns off the displays."
+                Start="auto" ErrorControl="normal" Vital="yes" Account="LocalSystem">
+              <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
+                  ThirdFailureActionType="none" RestartServiceDelayInSeconds="3" ResetPeriodInDays="1"/>
+            </ServiceInstall>
+            <ServiceControl Id="ControlWatcher" Name="MouseDoze" Start="install" Stop="both" Remove="uninstall" Wait="yes"/>
+          </Component>
+          <Component Id="Settings" Guid="6A77C85E-4432-48AF-9D8B-BD18FD21CF7F" Win64="yes">
+            <File Id="SettingsExe" Source="out\MouseDoze.exe" KeyPath="yes">
+              <Shortcut Id="MenuShortcut" Directory="ProgramMenuFolder" Advertise="yes"
+                Name="MouseDoze" WorkingDirectory="INSTALLDIR" Icon="AppIcon.exe"/>
+            </File>
+            <RegistryKey Root="HKLM" Key="SOFTWARE\MouseDoze" ForceDeleteOnUninstall="yes">
+              <RegistryValue Name="Installed" Type="integer" Value="1"/>
+            </RegistryKey>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder"/>
+    </Directory>
+    <Feature Id="Complete" Title="MouseDoze" Level="1">
+      <ComponentRef Id="Service"/>
+      <ComponentRef Id="Settings"/>
+    </Feature>
+    <UIRef Id="WixUI_Common"/>
+    <UI>
+      <DialogRef Id="ErrorDlg"/>
+      <DialogRef Id="FilesInUse"/>
+      <DialogRef Id="MsiRMFilesInUse"/>
+      <DialogRef Id="FatalError"/>
+      <DialogRef Id="UserExit"/>
+      <DialogRef Id="ProgressDlg"/>
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes"/>
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12"/>
+      <TextStyle Id="Normal" FaceName="Segoe UI" Size="9"/>
+      <TextStyle Id="Title" FaceName="Segoe UI" Size="13" Bold="yes"/>
+      <Property Id="DefaultUIFont" Value="Normal"/>
+      <Dialog Id="Begin" Width="344" Height="157" Title="MouseDoze Setup">
+        <Control Id="Heading" Type="Text" X="16" Y="12" Width="312" Height="22" Text="{\Title}Install MouseDoze"/>
+        <Control Id="Info" Type="Text" X="16" Y="42" Width="310" Height="65"
+          Text="MouseDoze starts with Windows. After installation, open MouseDoze from Start to choose a mouse and verify your keyboard. Until then, all devices stay active."/>
+        <Control Id="Continue" Type="PushButton" X="170" Y="119" Width="74" Height="22" Default="yes" Text="Install" ElevationShield="yes">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="251" Y="119" Width="74" Height="22" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit">1</Publish>
+        </Control>
+      </Dialog>
+      <Dialog Id="Done" Width="344" Height="144" Title="MouseDoze Setup">
+        <Control Id="Heading" Type="Text" X="16" Y="14" Width="310" Height="23" Text="{\Title}MouseDoze is installed"/>
+        <Control Id="Info" Type="Text" X="16" Y="46" Width="310" Height="45"
+          Text="Open MouseDoze from the Start menu to select your mouse and check your keyboard."/>
+        <Control Id="Finish" Type="PushButton" X="250" Y="103" Width="74" Height="23" Default="yes" Cancel="yes" Text="Finish">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="Begin" Before="ProgressDlg">NOT Installed</Show>
+        <Show Dialog="Done" OnExit="success">NOT Installed AND NOT REMOVE</Show>
+      </InstallUISequence><AdminUISequence><Show Dialog="Done" OnExit="success">1</Show></AdminUISequence>
+    </UI>
+  </Product>
+</Wix>
