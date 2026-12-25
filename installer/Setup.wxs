@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
-  <Product Id="*" Name="MouseDoze" Language="1033" Version="1.0.1" Manufacturer="MouseDoze"
+  <Product Id="*" Name="MouseDoze" Language="1033" Version="1.1.0" Manufacturer="MouseDoze"
            UpgradeCode="22978636-DF63-4FDC-BC66-DDBEE972C04E">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"/>
     <MajorUpgrade DowngradeErrorMessage="A newer MouseDoze is already installed." Schedule="afterInstallExecute"/>
     <MediaTemplate EmbedCab="yes"/>
+    <Property Id="WixShellExecTarget" Value="[#WakeExe]"/>
+    <CustomAction Id="StartWake" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" Return="ignore"/>
     <Property Id="ARPNOMODIFY" Value="1"/>
     <Property Id="ARPCONTACT" Value="MouseDoze"/>
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/kolefield/MouseDoze"/>
@@ -14,6 +16,11 @@
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="INSTALLDIR" Name="MouseDoze">
+          <Component Id="WakeHelper" Guid="527E516F-505A-48CE-931F-9F1A5363FF3A" Win64="yes">
+            <File Id="WakeExe" Source="out\MouseDoze.Wake.exe" KeyPath="yes"/>
+            <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
+              Name="MouseDoze" Type="string" Value="&quot;[#WakeExe]&quot;"/>
+          </Component>
           <Component Id="Service" Guid="49556303-9EB7-49C3-B62F-1667E18824BB" Win64="yes">
             <File Id="ServiceExe" Source="out\MouseDoze.Service.exe" KeyPath="yes"/>
             <ServiceInstall Id="InstallWatcher" Name="MouseDoze" DisplayName="MouseDoze" Type="ownProcess"
@@ -38,6 +45,7 @@
       <Directory Id="ProgramMenuFolder"/>
     </Directory>
     <Feature Id="Complete" Title="MouseDoze" Level="1">
+      <ComponentRef Id="WakeHelper"/>
       <ComponentRef Id="Service"/>
       <ComponentRef Id="Settings"/>
     </Feature>
@@ -70,7 +78,8 @@
         <Control Id="Info" Type="Text" X="16" Y="46" Width="310" Height="45"
           Text="Open MouseDoze from the Start menu to select your mouse and check your keyboard."/>
         <Control Id="Finish" Type="PushButton" X="250" Y="103" Width="74" Height="23" Default="yes" Cancel="yes" Text="Finish">
-          <Publish Event="EndDialog" Value="Return">1</Publish>
+          <Publish Event="DoAction" Value="StartWake" Order="1">NOT REMOVE</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
         </Control>
       </Dialog>
       <InstallUISequence>

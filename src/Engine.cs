@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 namespace MouseDoze
 {
@@ -11,6 +11,7 @@ namespace MouseDoze
         string[] Owned { get; set; }
         string Status { set; }
         string LastCycle { get; set; }
+        long RefusalTime { get; set; }
     }
 
     // Called on one worker thread. The callback only publishes display state.
@@ -72,6 +73,7 @@ namespace MouseDoze
                 var selected = config.Skip(1).ToArray();
                 if (!off || selected.Length == 0) {
                     Restore();
+                    if (selected.Length == 0) store.RefusalTime = 0;
                     armed = !off && !NeedsRestore && selected.Length > 0;
                     store.Status = NeedsRestore ? "Waiting to restore a device. Reconnect it or restart Windows." :
                         armed ? ("Ready for display off. " + store.LastCycle).Trim() : "Protection paused";
@@ -88,10 +90,12 @@ namespace MouseDoze
                     !activeConfig.SequenceEqual(config) || targets.Any(d => owned.Contains(d.Id) && !d.Disabled) :
                     targets.Any(d => !d.Ready))) {
                     Restore();
+                    store.RefusalTime = 0;
                     Report("Protection stopped. Check your mouse and keyboard.");
                     return;
                 }
                 if (active) return;
+                store.RefusalTime = 0;
                 int mice = 0, media = 0;
                 string refusal = "";
                 // A vendor app may hold one interface open. Protect the independent
@@ -116,10 +120,12 @@ namespace MouseDoze
                 }
                 activeConfig = config;
                 active = armed = NeedsRestore;
+                if (refusal.Length != 0) store.RefusalTime = DateTime.UtcNow.Ticks;
                 Report(String.Format("Paused {0}/{1} mouse, {2}/{3} media. {4}",
                     mice, targets.Count(d => d.Mouse), media, targets.Count(d => d.Media), refusal).Trim());
             } catch (Exception ex) {
                 Restore();
+                store.RefusalTime = 0;
                 Report("Protection stopped. " + ex.Message);
             }
         }

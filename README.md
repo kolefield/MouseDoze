@@ -11,7 +11,8 @@ You’ll need 64-bit Windows 10 or 11, administrator access, a supported HID mou
 1. Run **MouseDoze-x64.msi** and choose **Install**. Windows may show an unknown publisher warning because the installer is unsigned.
 2. Open **MouseDoze** from Start. Choose the mouse you want to pause. If two entries have similar names, compare their VID and PID with **Device Manager → Properties → Details → Hardware Ids**.
 3. If your wireless mouse wakes the screens when it goes idle, check **Include this mouse’s media buttons**. Some gaming mice send a media event when they disconnect. This also pauses media buttons on the same receiver.
-4. Press **Shift** on your separate keyboard and choose **Enable**. Close the window. MouseDoze starts with Windows and applies to everyone on this PC.
+4. Leave **Retry once if Windows blocks a pause** checked if your mouse software prevents MouseDoze from controlling the entire mouse. This can cause a brief flash before the screens go dark again.
+5. Press **Shift** on your separate keyboard and choose **Enable**. Close the window. MouseDoze starts with Windows and applies to everyone on this PC.
 
 Keep your usual display shortcut, idle timer or case button. If you use the case button, its Windows power action should already be **Turn off the display**. MouseDoze leaves that setting alone.
 
@@ -23,6 +24,8 @@ MouseDoze responds to Windows turning off the displays together. Turning off a s
 
 If the displays come back on, reopen **MouseDoze**. The last cycle shows how many mouse and media interfaces Windows allowed it to pause. **Blocked** means Windows refused at least one request. For example, Razer Synapse can keep a mouse interface open. Other selected interfaces stay protected when possible. You can try exiting your mouse software for one cycle to compare the result.
 
+When a pause is blocked, the optional retry helper turns the screens back off once if they wake without input from your verified keyboard. It also covers wakes from other sources, such as an app or another mouse. It lets the next wake through to avoid a loop. If Windows misses your first keypress, press **Shift** again. The helper starts when you finish interactive setup and at sign-in. After a silent installation, sign out and back in to start it.
+
 ## If you need your mouse back
 
 - Press a key on your verified keyboard. If you disconnect that keyboard, MouseDoze checks for its absence every few seconds while the mouse is paused and tries to release the mouse. A wireless receiver may stay connected even when its keyboard loses power.
@@ -33,6 +36,6 @@ If the displays come back on, reopen **MouseDoze**. The last cycle shows how man
 
 MouseDoze never disables keyboards, USB receivers or hubs. It works only on the chosen mouse interfaces and, if selected, their media controls. It skips a cycle if the verified keyboard is missing, and leaves devices active if the service starts while the screens are already off.
 
-The keyboard check reads the device identity while the setup window is active. It does not record keystrokes. Device selections and recovery information stay on the PC. There is no account or network connection required.
+Setup checks your keyboard’s device identity. With retry enabled, MouseDoze.Wake also checks the input source while the displays are off and for a short time as they wake. It reads only the device header, never which key you pressed. Device selections and recovery information stay on the PC. There is no account or network connection required.
 
 [Report a problem](https://github.com/kolefield/MouseDoze/issues) with your Windows version, mouse model, connection type and what happened. Please omit device serial numbers.

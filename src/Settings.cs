@@ -19,6 +19,14 @@ namespace MouseDoze
             get { return key.GetValue("LastCycle", "").ToString(); }
             set { key.SetValue("LastCycle", value); }
         }
+        public long RefusalTime {
+            get { return (long)key.GetValue("RefusalTime", 0L); }
+            set { if (value != RefusalTime) key.SetValue("RefusalTime", value, RegistryValueKind.QWord); }
+        }
+        internal bool Retry {
+            get { return (int)key.GetValue("Retry", 1) == 1; }
+            set { key.SetValue("Retry", value ? 1 : 0, RegistryValueKind.DWord); }
+        }
         public string Status {
             get { return key.GetValue("State", "Starting...").ToString(); }
             set { if (Status != value) key.SetValue("State", value); }

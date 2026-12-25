@@ -5,7 +5,7 @@ using System.Text;
 
 namespace MouseDoze
 {
-    // Foreground only. Read the input header (source handle), never the key data.
+    // Read only the input header (source handle), never the key data.
     static class KeyboardCheck
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -20,9 +20,10 @@ namespace MouseDoze
         [DllImport("user32.dll", CharSet=CharSet.Unicode)]
         static extern uint GetRawInputDeviceInfoW(IntPtr device, uint command, StringBuilder data, ref uint size);
 
-        internal static void Listen(IntPtr window)
+        internal static void Listen(IntPtr window, bool whileDark = false)
         {
-            var entry = new Registration {Page = 1, Usage = 6, Window = window, Flags = window == IntPtr.Zero ? 1u : 0u};
+            var entry = new Registration {Page = 1, Usage = 6, Window = window,
+                Flags = window == IntPtr.Zero ? 1u : (whileDark ? 0x100u : 0u)};
             if (!RegisterRawInputDevices(ref entry, 1, (uint)Marshal.SizeOf(entry)))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
         }

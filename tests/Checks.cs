@@ -36,6 +36,7 @@ class Checks : IHardware, IStore
     public string[] Owned { get; set; }
     public string Status { get; set; }
     public string LastCycle { get; set; }
+    public long RefusalTime { get; set; }
     string refuse;
     readonly List<Device> inputs = new List<Device>();
     string failOn;
@@ -59,6 +60,21 @@ class Checks : IHardware, IStore
 
     void Simulate()
     {
+        var retry = new WakePolicy();
+        Assert(!retry.Wake(1,true), "startup allows wake");
+        retry.Off(10);
+        Assert(!retry.Wake(8,true), "ignore earlier refusals");
+        retry.Off(20);
+        retry.Key();
+        Assert(!retry.Wake(21,true), "keyboard wakes even after a veto");
+        retry.Off(30);
+        Assert(!retry.Wake(31,false), "no retry if keyboard unavailable");
+        retry.Off(40);
+        Assert(retry.Wake(41,true), "retry unsolicited wake after veto");
+        retry.Off(50);
+        Assert(!retry.Wake(51,true), "no second retry or lockout");
+        retry.Off(60);
+        Assert(retry.Wake(61,true), "next manual cycle re-arms");
         var mouse = new Device {Id="M", Container="receiver", Ready=true, CanDisable=true};
         var media = new Device {Id="C", Container="receiver", Ready=true, Media=true, CanDisable=true};
         var key = new Device {Id="K", Container="keyboard", Ready=true, Keyboard=true};
@@ -94,11 +110,11 @@ class Checks : IHardware, IStore
         e.Step(false); e.Step(true); e.Step(true);
         Assert(mouse.Ready && media.Disabled && Owned.SequenceEqual(new[]{"C"}), "keep media protected on vendor veto");
         e.Step(false);
-        Assert(media.Ready && !e.NeedsRestore && Status.Contains("Blocked"), "restore successful subset and retain veto report");
+        Assert(media.Ready && !e.NeedsRestore && Status.Contains("Blocked") && RefusalTime > 0, "restore successful subset and retain veto report");
         e.Step(true);
         key.Ready = false;
         e.Step(true);
-        Assert(media.Ready && !e.NeedsRestore, "keyboard disconnect during partial protection");
+        Assert(media.Ready && !e.NeedsRestore && RefusalTime == 0, "keyboard disconnect cancels retry during partial protection");
         key.Ready = true;
         refuse = null;
         failOn = "M";
@@ -133,6 +149,23 @@ class Checks : IHardware, IStore
     {
         try {
             new Checks().Simulate();
+            if (args.Contains("retry-installed")) {
+                // Read the installed selection during a real partial cycle. No power commands.
+                int requests = 0;
+                using (var helper = new Wake(() => requests++, key => 3L)) {
+                    helper.Transition(false, 1);
+                    for (int i = 0; i < 2; i++) {
+                        helper.Transition(true, 2);
+                        helper.Transition(false, DateTime.UtcNow.Ticks);
+                        var until = DateTime.UtcNow.AddMilliseconds(700);
+                        while (DateTime.UtcNow < until) {
+                            Application.DoEvents();
+                            Thread.Sleep(10);
+                        }
+                        Assert(requests == 1, i == 0 ? "live selection retry dispatch" : "no retry loop");
+                    }
+                }
+            }
             if (args.Contains("local")) {
                 var devices = new Hardware().Scan();
                 CheckPaths(devices);

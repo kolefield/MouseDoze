@@ -12,6 +12,7 @@ namespace MouseDoze
         readonly Hardware hardware = new Hardware();
         readonly ComboBox mice = new ComboBox {DropDownStyle = ComboBoxStyle.DropDownList};
         readonly CheckBox media = new CheckBox {Text = "Include this mouse’s media buttons", AutoSize = true};
+        readonly CheckBox retry = new CheckBox {Text = "Retry once if Windows blocks a pause", AutoSize = true, Checked = true};
         readonly Label detail = new Label(), status = new Label(), safety = new Label();
         readonly Button save = new Button {Text = "Enable"}, pause = new Button {Text = "Pause && restore"};
         readonly Color ink = Color.FromArgb(25, 42, 58), teal = Color.FromArgb(0, 102, 98);
@@ -45,7 +46,7 @@ namespace MouseDoze
             BackColor = Color.White;
             ForeColor = ink;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(534, 422);
+            ClientSize = new Size(534, 496);
             Place(new Label {Text = "MouseDoze", Font = new Font("Segoe UI", 19, FontStyle.Bold)}, 17, 480, 42);
             status.ForeColor = teal;
             Place(status, 64, 484, 47);
@@ -53,10 +54,12 @@ namespace MouseDoze
             Place(mice, 145, 480, 30);
             Place(detail, 180, 480, 27);
             Place(media, 208, 480, 28);
-            Place(new Label {Text = "Keyboard safety check", Font = new Font(Font, FontStyle.Bold)}, 260, 480, 24);
-            Place(safety, 289, 480, 66);
-            Place(pause, 362, 153, 39);
-            Place(save, 362, 147, 39, 359);
+            Place(retry, 240, 480, 28);
+            Place(new Label { Text = "If the screens wake without your verified keyboard, turn them back off once. You may see a brief flash." }, 269, 456, 55, 46);
+            Place(new Label {Text = "Keyboard safety check", Font = new Font(Font, FontStyle.Bold)}, 334, 480, 24);
+            Place(safety, 363, 480, 66);
+            Place(pause, 436, 153, 39);
+            Place(save, 436, 147, 39, 359);
             save.FlatStyle = FlatStyle.Flat;
             save.BackColor = teal;
             save.ForeColor = Color.White;
@@ -71,6 +74,7 @@ namespace MouseDoze
         {
             try {
                 using (var config = new Settings()) {
+                    retry.Checked = config.Retry;
                     Populate(hardware.Scan(), config.Selected, config.Status);
                 }
             } catch (Exception e) { Error(e.Message); }
@@ -155,6 +159,7 @@ namespace MouseDoze
                 }
                 using (var config = new Settings())
                 using (var service = new ServiceController("MouseDoze")) {
+                    if (enable) config.Retry = retry.Checked;
                     config.Selected = enable ? new[]{keyboard}.Concat(ids).ToArray() : new string[0];
                     if (service.Status == ServiceControllerStatus.Stopped) service.Start();
                     service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(8));
