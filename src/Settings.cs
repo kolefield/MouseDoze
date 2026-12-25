@@ -15,6 +15,10 @@ namespace MouseDoze
             get { return Read("Owned"); }
             set { key.SetValue("Owned", value, RegistryValueKind.MultiString); }
         }
+        public string LastCycle {
+            get { return key.GetValue("LastCycle", "").ToString(); }
+            set { key.SetValue("LastCycle", value); }
+        }
         public string Status {
             get { return key.GetValue("State", "Starting...").ToString(); }
             set { if (Status != value) key.SetValue("State", value); }

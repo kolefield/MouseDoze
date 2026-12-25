@@ -21,6 +21,8 @@ Turn the displays off. Wait a few seconds and move the mouse. The screens should
 
 MouseDoze responds to Windows turning off the displays together. Turning off a single monitor with its own switch may leave Windows reporting the displays as on. PC sleep and hibernation have separate wake settings. Other input devices, apps and mouse buttons that act as keyboard keys can still wake the screens.
 
+If the displays come back on, reopen **MouseDoze**. The last cycle shows how many mouse and media interfaces Windows allowed it to pause. **Blocked** means Windows refused at least one request. For example, Razer Synapse can keep a mouse interface open. Other selected interfaces stay protected when possible. You can try exiting your mouse software for one cycle to compare the result.
+
 ## If you need your mouse back
 
 - Press a key on your verified keyboard. If you disconnect that keyboard, MouseDoze checks for its absence every few seconds while the mouse is paused and tries to release the mouse. A wireless receiver may stay connected even when its keyboard loses power.

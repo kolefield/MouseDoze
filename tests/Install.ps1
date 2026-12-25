@@ -6,9 +6,9 @@ $settings = 'HKLM:\SOFTWARE\MouseDoze'
 if ((Get-Service -Name MouseDoze -ErrorAction SilentlyContinue) -or (Test-Path $directory) -or (Test-Path $settings)) {
     throw 'Requires a clean test machine'
 }
-function Invoke-TestInstaller([string]$operation) {
+function Invoke-TestInstaller([string]$operation, [string]$path = $package) {
     $proc = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @(
-        $operation, ('"' + $package + '"'), '/qn', '/norestart'
+        $operation, ('"' + $path + '"'), '/qn', '/norestart'
     ) -WindowStyle Hidden -PassThru
     if (!$proc.WaitForExit(60000)) { throw 'Installer took longer than one minute' }
     if ($proc.ExitCode -ne 0) { throw "Installer failed with $($proc.ExitCode)" }
@@ -45,3 +45,21 @@ if ((Get-Service -Name MouseDoze -ErrorAction SilentlyContinue) -or (Test-Path $
     throw 'Uninstall left components behind'
 }
 Write-Output 'Uninstall removed the service, settings and shortcut'
+
+$previous = Join-Path $env:TEMP 'MouseDoze-1.0.0.msi'
+Invoke-WebRequest -Uri 'https://github.com/kolefield/MouseDoze/releases/download/v1.0.0/MouseDoze-x64.msi' -OutFile $previous -TimeoutSec 30
+if ((Get-FileHash $previous).Hash -ne '843F10F79A93A5DC1A6B12A13C95B94E46AC88C253F4C37250275E17B1B6D95E') { throw 'Unexpected previous package' }
+Invoke-TestInstaller '/i' $previous
+$marker = @('test-keyboard','test-mouse')
+New-ItemProperty $settings -Name Selected -Value $marker -PropertyType MultiString | Out-Null
+Invoke-TestInstaller '/i'
+try {
+    if (((Get-ItemProperty $settings).Selected -join ',') -ne ($marker -join ',')) { throw 'Upgrade lost selection' }
+    if ((Get-Service MouseDoze).Status -ne 'Running') { throw 'Upgrade did not start service' }
+    foreach ($file in 'MouseDoze.Service.exe','MouseDoze.exe') {
+        if ((Get-FileHash "$directory\$file").Hash -ne (Get-FileHash "out\$file").Hash) { throw "Stale $file" }
+    }
+    Write-Output 'Upgrade preserved device selection and replaced both executables'
+} finally {
+    Invoke-TestInstaller '/x'
+}

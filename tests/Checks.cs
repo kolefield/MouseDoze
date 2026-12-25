@@ -35,6 +35,8 @@ class Checks : IHardware, IStore
     public string[] Selected { get; set; }
     public string[] Owned { get; set; }
     public string Status { get; set; }
+    public string LastCycle { get; set; }
+    string refuse;
     readonly List<Device> inputs = new List<Device>();
     string failOn;
     int calls;
@@ -44,6 +46,7 @@ class Checks : IHardware, IStore
         var d = inputs.Single(x => x.Id == id);
         if (d.Keyboard || d.Container != "receiver") throw new Exception("Unsafe target");
         calls++;
+        if (!enabled && id == refuse) throw new DeviceRefused(0x17);
         if (id == failOn) throw new Exception("device failure");
         d.Ready = enabled;
         d.Disabled = !enabled;
@@ -87,7 +90,18 @@ class Checks : IHardware, IStore
         e.Step(false); e.Step(true);
         Assert(mouse.Ready && same.Ready, "keyboard as target rejected");
         Selected = new[]{"K","M","C"};
-        failOn = "C";
+        refuse = "M";
+        e.Step(false); e.Step(true); e.Step(true);
+        Assert(mouse.Ready && media.Disabled && Owned.SequenceEqual(new[]{"C"}), "keep media protected on vendor veto");
+        e.Step(false);
+        Assert(media.Ready && !e.NeedsRestore && Status.Contains("Blocked"), "restore successful subset and retain veto report");
+        e.Step(true);
+        key.Ready = false;
+        e.Step(true);
+        Assert(media.Ready && !e.NeedsRestore, "keyboard disconnect during partial protection");
+        key.Ready = true;
+        refuse = null;
+        failOn = "M";
         e.Step(false); e.Step(true);
         Assert(mouse.Ready && Owned.Length == 0, "partial failure rollback");
         failOn = null;

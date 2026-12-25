@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
 
 namespace MouseDoze
 {
@@ -9,6 +10,7 @@ namespace MouseDoze
         string[] Selected { get; set; }
         string[] Owned { get; set; }
         string Status { set; }
+        string LastCycle { get; set; }
     }
 
     // Called on one worker thread. The callback only publishes display state.
@@ -18,6 +20,7 @@ namespace MouseDoze
         readonly IStore store;
         readonly HashSet<string> owned;
         bool armed, active;
+        string[] activeConfig;
         internal bool NeedsRestore { get { return owned.Count > 0; } }
 
         internal Engine(IHardware hardware, IStore store)
@@ -37,6 +40,12 @@ namespace MouseDoze
         }
 
         void Remember() { store.Owned = owned.ToArray(); }
+
+        void Report(string result)
+        {
+            store.LastCycle = "Last cycle at " + DateTime.Now.ToString("HH:mm:ss") + ": " + result;
+            store.Status = store.LastCycle;
+        }
 
         internal void Restore()
         {
@@ -65,35 +74,53 @@ namespace MouseDoze
                     Restore();
                     armed = !off && !NeedsRestore && selected.Length > 0;
                     store.Status = NeedsRestore ? "Waiting to restore a device. Reconnect it or restart Windows." :
-                        armed ? "Ready for display off" : "Protection paused";
+                        armed ? ("Ready for display off. " + store.LastCycle).Trim() : "Protection paused";
                     return;
                 }
                 if (!armed) {
                     Restore();
-                    store.Status = "Waiting for the display to turn on";
+                    if (NeedsRestore) store.Status = "Waiting to restore a device.";
                     return;
                 }
                 var devices = hardware.Scan();
                 var targets = devices.Where(x => selected.Contains(x.Id)).ToList();
                 if (!Safe(devices, selected, config[0]) || (active ?
-                    !owned.SetEquals(selected) || targets.Any(d => !d.Disabled) :
-                    targets.Any(d => !d.Ready || !d.CanDisable))) {
+                    !activeConfig.SequenceEqual(config) || targets.Any(d => owned.Contains(d.Id) && !d.Disabled) :
+                    targets.Any(d => !d.Ready))) {
                     Restore();
-                    store.Status = "Skipped this cycle. Check your mouse and separate keyboard.";
+                    Report("Protection stopped. Check your mouse and keyboard.");
                     return;
                 }
                 if (active) return;
-                foreach (var device in targets) {
+                int mice = 0, media = 0;
+                string refusal = "";
+                // A vendor app may hold one interface open. Protect the independent
+                // media controls first and keep the successful pauses on a veto.
+                foreach (var device in targets.OrderByDescending(d => d.Media)) {
+                    if (!device.CanDisable) { refusal = "Unavailable"; continue; }
                     // Write ahead in case the service stops between the native call and its return.
                     owned.Add(device.Id);
                     Remember();
-                    hardware.SetEnabled(device.Id, false);
+                    try {
+                        hardware.SetEnabled(device.Id, false);
+                    } catch (DeviceRefused ex) {
+                        var current = hardware.Scan();
+                        if (!Safe(current, selected, config[0]) ||
+                            !current.Any(d => d.Id == device.Id && d.Ready)) throw;
+                        owned.Remove(device.Id);
+                        Remember();
+                        refusal = ex.Message;
+                        continue;
+                    }
+                    if (device.Media) media++; else mice++;
                 }
-                active = true;
-                store.Status = "Display off. Selected mouse paused.";
+                activeConfig = config;
+                active = armed = NeedsRestore;
+                Report(String.Format("Paused {0}/{1} mouse, {2}/{3} media. {4}",
+                    mice, targets.Count(d => d.Mouse), media, targets.Count(d => d.Media), refusal).Trim());
             } catch (Exception ex) {
                 Restore();
-                store.Status = "Protection stopped. " + ex.Message;
+                Report("Protection stopped. " + ex.Message);
             }
         }
     }

@@ -6,6 +6,11 @@ using System.Text;
 
 namespace MouseDoze
 {
+    internal sealed class DeviceRefused : Exception
+    {
+        internal DeviceRefused(uint result) : base("Blocked (0x" + result.ToString("X2") + ").") {}
+    }
+
     internal class Device
     {
         internal string Id, Name, Container;
@@ -127,7 +132,11 @@ namespace MouseDoze
             if (d == null || d.Keyboard || (enabled ? !d.Disabled : (!d.Ready || !d.CanDisable)))
                 throw new InvalidOperationException("Mouse state changed. Check your connection.");
             // CM_DISABLE_UI_NOT_OK, deliberately omit CM_DISABLE_PERSIST.
-            Check(enabled ? CM_Enable_DevNode(node, 0) : CM_Disable_DevNode(node, 4));
+            if (enabled) Check(CM_Enable_DevNode(node, 0));
+            else {
+                uint result = CM_Disable_DevNode(node, 4);
+                if (result != 0) throw new DeviceRefused(result);
+            }
         }
     }
 }
