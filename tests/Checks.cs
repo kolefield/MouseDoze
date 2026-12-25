@@ -167,6 +167,20 @@ class Checks : IHardware, IStore
                 }
             }
             if (args.Contains("local")) {
+                using (var tray = new Tray()) {
+                    var menu = tray.Menu;
+                    tray.Update(true, false, false, "");
+                    Assert(!menu.Items[3].Enabled, "unconfigured mouse cannot resume");
+                    tray.Update(true, true, true, "");
+                    Assert(menu.Items[3].Enabled && menu.Items[3].Text == "Resume protection", "resume available when paused");
+                    tray.Update(true, true, false, "Blocked");
+                    Assert(menu.Items[0].Text.Contains("partial") && menu.Items[3].Text == "Pause protection", "tray shows partial protection");
+                    menu.Size = menu.GetPreferredSize(Size.Empty);
+                    using (var bitmap = new Bitmap(menu.Width, menu.Height)) {
+                        menu.DrawToBitmap(bitmap, menu.ClientRectangle);
+                        bitmap.Save("out/tray.png");
+                    }
+                }
                 var devices = new Hardware().Scan();
                 CheckPaths(devices);
                 foreach (var group in devices.GroupBy(x => x.Container))

@@ -64,8 +64,11 @@ namespace MouseDoze
             bool first;
             using (var mutex = new Mutex(true, @"Local\MouseDoze.Wake", out first)) {
                 if (!first) return;
+                Application.EnableVisualStyles();
+                using (var tray = new Tray())
                 using (var window = new Wake(TurnOff, key => (long)key.GetValue("RefusalTime", 0L))) {
                     window.StartListening();
+                    tray.Show();
                     Application.Run();
                 }
             }
@@ -83,7 +86,8 @@ namespace MouseDoze
 
         static string[] Selection(RegistryKey key)
         {
-            if (key == null || !Object.Equals(key.GetValue("Retry", 1), 1)) return new string[0];
+            if (key == null || Object.Equals(key.GetValue("Paused"), 1) ||
+                !Object.Equals(key.GetValue("Retry", 1), 1)) return new string[0];
             return key.GetValue("Selected") as string[] ?? new string[0];
         }
 

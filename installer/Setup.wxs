@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
-  <Product Id="*" Name="MouseDoze" Language="1033" Version="1.1.0" Manufacturer="MouseDoze"
+  <Product Id="*" Name="MouseDoze" Language="1033" Version="1.2.0" Manufacturer="MouseDoze"
            UpgradeCode="22978636-DF63-4FDC-BC66-DDBEE972C04E">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"/>
     <MajorUpgrade DowngradeErrorMessage="A newer MouseDoze is already installed." Schedule="afterInstallExecute"/>

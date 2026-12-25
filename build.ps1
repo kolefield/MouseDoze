@@ -12,9 +12,9 @@ $shared = @('/nologo','/win32icon:out\MouseDoze.ico','/optimize+','/platform:x64
 if ($LASTEXITCODE) { throw 'Service build failed' }
 & $csc /target:winexe /out:out\MouseDoze.exe @shared /win32manifest:installer\app.manifest src\Window.cs src\KeyboardCheck.cs
 if ($LASTEXITCODE) { throw 'Settings build failed' }
-& $csc /target:winexe /out:out\MouseDoze.Wake.exe @shared src\Display.cs src\Wake.cs src\KeyboardCheck.cs
+& $csc /target:winexe /out:out\MouseDoze.Wake.exe @shared src\Display.cs src\Wake.cs src\KeyboardCheck.cs src\Tray.cs
 if ($LASTEXITCODE) { throw 'Wake helper build failed' }
-& $csc /target:exe /main:Checks /out:out\Checks.exe @shared src\Display.cs src\Window.cs src\Wake.cs src\KeyboardCheck.cs tests\Checks.cs
+& $csc /target:exe /main:Checks /out:out\Checks.exe @shared src\Display.cs src\Window.cs src\Wake.cs src\KeyboardCheck.cs src\Tray.cs tests\Checks.cs
 if ($LASTEXITCODE) { throw 'Checks build failed' }
 & "$Wix\candle.exe" -nologo -ext WixUtilExtension -out out\Setup.wixobj installer\Setup.wxs
 if ($LASTEXITCODE) { throw 'MSI compile failed' }

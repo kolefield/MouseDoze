@@ -6,9 +6,14 @@ namespace MouseDoze
     internal sealed class Settings : IStore, IDisposable
     {
         readonly RegistryKey key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\MouseDoze");
+        internal bool Paused {
+            get { return Object.Equals(key.GetValue("Paused"), 1); }
+            set { key.SetValue("Paused", value ? 1 : 0, RegistryValueKind.DWord); }
+        }
+        internal string[] Saved { get { return Read("Selected"); } }
         string[] Read(string name) { return key.GetValue(name) as string[] ?? new string[0]; }
         public string[] Selected {
-            get { return Read("Selected"); }
+            get { return Paused ? new string[0] : Saved; }
             set { key.SetValue("Selected", value, RegistryValueKind.MultiString); }
         }
         public string[] Owned {

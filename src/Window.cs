@@ -21,11 +21,39 @@ namespace MouseDoze
         bool listening;
 
         [STAThread]
-        static void Main()
+        static int Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length == 1 && (args[0] == "--pause" || args[0] == "--resume")) {
+                try {
+                    using (var config = new Settings()) {
+                        var pauseNow = args[0] == "--pause";
+                        var saved = config.Saved;
+                        if (!pauseNow && (saved.Length < 2 ||
+                            !Engine.Safe(new Hardware().Scan(), saved.Skip(1).ToArray(), saved[0]))) {
+                            throw new InvalidOperationException("Reconnect your mouse and verified keyboard, or open MouseDoze settings to set them up again.");
+                        }
+                        SetPaused(config, pauseNow);
+                    }
+                    return 0;
+                } catch (Exception e) {
+                    MessageBox.Show(e.Message, "MouseDoze", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return 1;
+                }
+            }
             Application.Run(new Window());
+            return 0;
+        }
+
+        static void SetPaused(Settings config, bool paused)
+        {
+            using (var service = new ServiceController("MouseDoze")) {
+                if (service.Status == ServiceControllerStatus.Stopped) service.Start();
+                service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(8));
+                config.Paused = paused;
+                service.ExecuteCommand(128);
+            }
         }
 
         void Place(Control c, int y, int w, int h, int x = 26)
@@ -75,7 +103,7 @@ namespace MouseDoze
             try {
                 using (var config = new Settings()) {
                     retry.Checked = config.Retry;
-                    Populate(hardware.Scan(), config.Selected, config.Status);
+                    Populate(hardware.Scan(), config.Saved, config.Paused ? "Protection paused" : config.Status);
                 }
             } catch (Exception e) { Error(e.Message); }
         }
@@ -157,13 +185,12 @@ namespace MouseDoze
                     Error("Devices changed. Reopen MouseDoze and check your keyboard.");
                     return;
                 }
-                using (var config = new Settings())
-                using (var service = new ServiceController("MouseDoze")) {
-                    if (enable) config.Retry = retry.Checked;
-                    config.Selected = enable ? new[]{keyboard}.Concat(ids).ToArray() : new string[0];
-                    if (service.Status == ServiceControllerStatus.Stopped) service.Start();
-                    service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(8));
-                    service.ExecuteCommand(128);
+                using (var config = new Settings()) {
+                    if (enable) {
+                        config.Retry = retry.Checked;
+                        config.Selected = new[]{keyboard}.Concat(ids).ToArray();
+                    }
+                    SetPaused(config, !enable);
                     status.Text = enable ? "Enabled. You can close this window. MouseDoze starts with Windows." :
                         "Paused. MouseDoze will release any devices it controls.";
                     pause.Enabled = enable;

@@ -49,9 +49,9 @@ if ((Get-Service -Name MouseDoze -ErrorAction SilentlyContinue) -or (Test-Path $
 }
 Write-Output 'Uninstall removed the service, settings and shortcut'
 
-$previous = Join-Path $env:TEMP 'MouseDoze-1.0.1.msi'
-Invoke-WebRequest -Uri 'https://github.com/kolefield/MouseDoze/releases/download/v1.0.1/MouseDoze-x64.msi' -OutFile $previous -TimeoutSec 30
-if ((Get-FileHash $previous).Hash -ne '9A896FEABF55BFA6F384E7C711443556CADB46BCFD6B2B3BFE212C4827A82BB2') { throw 'Unexpected previous package' }
+$previous = Join-Path $env:TEMP 'MouseDoze-1.1.0.msi'
+Invoke-WebRequest -Uri 'https://github.com/kolefield/MouseDoze/releases/download/v1.1.0/MouseDoze-x64.msi' -OutFile $previous -TimeoutSec 30
+if ((Get-FileHash $previous).Hash -ne '50A8EB8F04A63C8873BD9CBEE3A3E35AED37C243ACB19178DBA0A3A5768E6C7E') { throw 'Unexpected previous package' }
 Invoke-TestInstaller '/i' $previous
 $marker = @('test-keyboard','test-mouse')
 New-ItemProperty $settings -Name Selected -Value $marker -PropertyType MultiString | Out-Null
@@ -63,6 +63,11 @@ try {
         if ((Get-FileHash "$directory\$file").Hash -ne (Get-FileHash "out\$file").Hash) { throw "Stale $file" }
     }
     Write-Output 'Upgrade preserved device selection and verified all executables'
+    $pause = Start-Process "$directory\MouseDoze.exe" -ArgumentList '--pause' -WindowStyle Hidden -PassThru
+    if (!$pause.WaitForExit(10000) -or $pause.ExitCode -ne 0) { throw 'Pause failed' }
+    $saved = Get-ItemProperty $settings
+    if ($saved.Paused -ne 1 -or ($saved.Selected -join ',') -ne ($marker -join ',')) { throw 'Pause lost device selection' }
+    Write-Output 'Tray pause preserved the verified selection'
 } finally {
     Invoke-TestInstaller '/x'
 }

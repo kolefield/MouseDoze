@@ -16,6 +16,12 @@ You’ll need 64-bit Windows 10 or 11, administrator access, a supported HID mou
 
 Keep your usual display shortcut, idle timer or case button. If you use the case button, its Windows power action should already be **Turn off the display**. MouseDoze leaves that setting alone.
 
+## Find MouseDoze in the system tray
+
+Look for the teal mouse and crescent moon near the clock. If Windows hides it, open the **^** menu and drag the icon beside the clock. Click the icon to open settings. Right-click to see the status, pause protection or resume with your saved devices. Windows may ask for administrator approval when you use these controls.
+
+**Last pause was partial** means a driver blocked at least one mouse interface during the previous cycle. Open settings for the counts.
+
 ## Try it once while you’re at the desk
 
 Turn the displays off. Wait a few seconds and move the mouse. The screens should stay dark. Press **Shift** and check that the screens come back on and the pointer moves. For an unexpected wireless wake, repeat the test without touching anything for longer than the mouse’s idle timer.
